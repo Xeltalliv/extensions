@@ -373,6 +373,7 @@
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(DepthTests[this.depthTest]);
         gl.depthMask(this.depthWrite);
+        depthWrite = this.depthWrite;
       }
     }
     getAspectRatio() {
@@ -442,6 +443,7 @@
       this.update();
     }
     bindTexture() {
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
     }
     update() {
@@ -454,6 +456,7 @@
         minFilter =
           lookup[+(this.filter == gl.LINEAR)][+(this.mipFilter == gl.LINEAR)];
       }
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
       gl.texParameteri(this.target, gl.TEXTURE_WRAP_S, this.wrap);
       gl.texParameteri(this.target, gl.TEXTURE_WRAP_T, this.wrap);
@@ -489,6 +492,7 @@
     setAnisotropy(value) {
       if (!ext_af) return;
       this.anisotropy = value;
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
       this.maybeRegenMipmap();
       gl.texParameterf(this.target, ext_af.TEXTURE_MAX_ANISOTROPY_EXT, value);
@@ -819,6 +823,7 @@
 
       this.vao = gl.createVertexArray();
       gl.bindVertexArray(this.vao);
+      boundVao = this.vao;
 
       if (buffers.indices) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.indices.buffer);
@@ -1755,19 +1760,22 @@ void main() {
       return {};
     }
     gl.useProgram(program);
+    usedProgram = program;
     const aloc = {};
     const numAttribs = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
     for (let i = 0; i < numAttribs; i++) {
       const info = gl.getActiveAttrib(program, i);
       aloc[info.name.split("[")[0]] = gl.getAttribLocation(program, info.name);
     }
+    const uval = {};
     const uloc = {};
     const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < numUniforms; i++) {
       const info = gl.getActiveUniform(program, i);
       uloc[info.name.split("[")[0]] = gl.getUniformLocation(program, info.name);
+      uval[info.name.split("[")[0]] = 0;
     }
-    return { program, aloc, uloc };
+    return { program, aloc, uloc, uval };
   }
   class ProgramManager {
     constructor() {
@@ -1794,8 +1802,9 @@ void main() {
       this.programs = {};
     }
   }
-  function getDefaultTexture() {
+  function getFallbackTexture() {
     const texture = gl.createTexture();
+    boundTexture = undefined;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -1806,6 +1815,7 @@ void main() {
     image.src =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAABg2lDQ1BJQ0MgcHJvZmlsZQAAKJF9kT1Iw1AUhU9TpUUqDnYQcchQneyiIo61FYpQIdQKrTqYvPQPmjQkKS6OgmvBwZ/FqoOLs64OroIg+APi7OCk6CIl3pcUWsT44PI+znvncN99gNCqMc3qSwCabpvZdFLMF1bF0CsEhAGqmMwsY16SMvBdX/cI8P0uzrP87/25BtWixYCASJxghmkTbxDPbtoG533iKKvIKvE58aRJDRI/cl3x+I1z2WWBZ0bNXDZFHCUWyz2s9DCrmBrxDHFM1XTKF/Ieq5y3OGu1Buv0yV8YKeory1ynGkMai1iCBBEKGqiiBhtx2nVSLGTpPOnjH3X9ErkUclXByLGAOjTIrh/8D37P1ipNT3lJkSTQ/+I4H+NAaBdoNx3n+9hx2idA8Bm40rv+eguY+yS92dViR8DQNnBx3dWUPeByBxh5MmRTdqUglVAqAe9n9E0FYPgWGFjz5tY5x+kDkKNZZW6Ag0NgokzZ6z7vDvfO7d87nfn9ACRZcoedT/mXAAAAGFBMVEVtbW11dXVtbf+EhIT/bW2goKBt/21t//8Qh6V7AAAACXBIWXMAABhMAAAYdAGfqEAgAAAAB3RJTUUH6AIIAA4YBFj9GAAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAABjSURBVAjXPctBDkAwFIThqdey91ygnIAoa9EzcIBGLyDS69MW/26+ZIAvZYwhZkbpNy/saKGOyUjmFeQ2J5Z+SUJNFi+TfK+/uKJCtENbhT2gYO7UNT+ie03nfoLqV4os4X/dFf0TKILDS0AAAAAASUVORK5CYII=";
     image.onload = function () {
+      boundTexture = undefined;
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(
         gl.TEXTURE_2D,
@@ -2058,11 +2068,11 @@ void main() {
     ext_md = gl.getExtension("WEBGL_multi_draw") || new MultiDrawPolyfill(gl);
     gl.enable(gl.DEPTH_TEST);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    texture = getDefaultTexture();
+    fallbackTexture = getFallbackTexture();
     globalUniformBuffer = createGlobalUniformBuffer();
   }
   function disposeGlContext() {
-    gl.deleteTexture(texture);
+    gl.deleteTexture(fallbackTexture);
     canvas = null;
     gl = null;
   }
@@ -2178,8 +2188,12 @@ void main() {
   let ext_af;
   let ext_smi;
   let ext_md;
-  let texture;
+  let fallbackTexture;
   let globalUniformBuffer;
+  let usedProgram;
+  let boundTexture;
+  let boundVao;
+  let depthWrite = false;
   let globalArray = new Float32Array(64);
   let globalMin = 0;
   let globalMax = 0;
@@ -2338,6 +2352,9 @@ void main() {
     currentBlendingProps = [null, null, null, null, null, null];
     currentCulling = 0;
     currentCullingProps = [null, null];
+    usedProgram = null;
+    boundTexture = null;
+    boundVao = null;
     lastTextMeasurement = null;
     canvasDirty = true;
     renderer.dirty = true;
@@ -2401,7 +2418,7 @@ void main() {
       },
       def: function ({ LAYERS }) {
         if (!hasOwn(ClearLayers, LAYERS)) return;
-        if (gl.getParameter(gl.DEPTH_WRITEMASK)) {
+        if (depthWrite || ClearLayers[LAYERS] & gl.DEPTH_BUFFER_BIT === 0) {
           gl.clear(ClearLayers[LAYERS]);
         } else {
           gl.depthMask(true);
@@ -3594,8 +3611,15 @@ void main() {
         if (!program) program = programs.create(globalFlagsString+"|"+mesh.flagsString, [...globalFlagsArray, ...mesh.flagsArray]);
         if (!program.program) return;
 
-        gl.bindVertexArray(mesh.vao);
-        gl.useProgram(program.program);
+        if (boundVao !== mesh.vao) {
+          gl.bindVertexArray(mesh.vao);
+          boundVao = mesh.vao;
+        }
+
+        if (usedProgram !== program.program) {
+          gl.useProgram(program.program);
+          usedProgram = program.program;
+        }
 
         const blending = mesh.data.blending ?? "default";
         if (blending !== currentBlending) {
@@ -3631,16 +3655,20 @@ void main() {
           }
         }
 
-        if (mesh.buffers.texCoords) {
+        if (mesh.buffers.texCoords && mesh.data.texture !== boundTexture) {
           //gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(
-            mesh.data.texture?.target ?? gl.TEXTURE_2D,
-            mesh.data.texture?.texture ?? texture
-          );
+          if (mesh.data.texture) {
+            boundTexture = mesh.data.texture;
+            gl.bindTexture(mesh.data.texture.target, mesh.data.texture.texture);
+          } else {
+            boundTexture = undefined;
+            gl.bindTexture(gl.TEXTURE_2D, fallbackTexture);
+          }
           //gl.uniform1i(program.uloc.u_texture, 0);
         }
 
-        if (mesh.data.alphaTest > 0) {
+        if (mesh.data.alphaTest > 0 && program.uval.u_alpha_threshold !== mesh.data.alphaTest) {
+          program.uval.u_alpha_threshold = mesh.data.alphaTest;
           gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
         }
         if (
