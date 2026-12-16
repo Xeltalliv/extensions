@@ -2287,6 +2287,7 @@ void main() {
   let imageSourceSync;
   let currentBlending;
   let currentCulling;
+  let currentLineWidth;
   let lastTextMeasurement;
   let canvasNativeSize;
   let canvasResolution;
@@ -2353,6 +2354,7 @@ void main() {
     imageSourceSync = null;
     currentBlending = Blendings.default;
     currentCulling = Cullings.nothing;
+    currentLineWidth = 1;
     usedProgram = null;
     boundTexture = null;
     boundVao = null;
@@ -2361,6 +2363,7 @@ void main() {
     gl.blendFuncSeparate(currentBlending.srcRGB, currentBlending.dstRGB, currentBlending.srcAlpha, currentBlending.dstAlpha);
     gl.blendEquation(currentBlending.equation);
     gl.disable(gl.CULL_FACE);
+    gl.lineWidth(1);
     canvasDirty = true;
     renderer.dirty = true;
     runtime.requestRedraw();
@@ -3666,15 +3669,17 @@ void main() {
           program.uval.u_alpha_threshold = data.alphaTest;
           gl.uniform1f(program.uloc.u_alpha_threshold, data.alphaTest);
         }
-        if (
+        if ((
           data.primitives === gl.LINES ||
           data.primitives === gl.LINE_STRIP ||
           data.primitives === gl.LINE_LOOP
-        ) {
+        ) && lineWidth !== currentLineWidth) {
           gl.lineWidth(data.primitivesSize);
+          currentLineWidth = data.primitivesSize;
         }
-        if (data.primitives === gl.POINTS) {
+        if (data.primitives === gl.POINTS && program.uval.u_point_size !== data.primitiveSize) {
           gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
+          program.uval.u_point_size = data.primitiveSize;
         }
 
         if (data.bonesDiff) {
