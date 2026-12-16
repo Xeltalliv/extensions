@@ -3607,6 +3607,8 @@ void main() {
         if (mesh.vaoDirty) mesh.createVao();
         if (mesh.lengthsMismatch) return;
 
+        const buffers = mesh.buffers, data = mesh.data;
+
         let program = programs.get(globalFlagsString+"|"+mesh.flagsString);
         if (!program) program = programs.create(globalFlagsString+"|"+mesh.flagsString, [...globalFlagsArray, ...mesh.flagsArray]);
         if (!program.program) return;
@@ -3621,7 +3623,7 @@ void main() {
           usedProgram = program.program;
         }
 
-        const blending = mesh.data.blending ?? "default";
+        const blending = data.blending ?? "default";
         if (blending !== currentBlending) {
           currentBlending = blending;
           const props = Blendings[blending];
@@ -3638,7 +3640,7 @@ void main() {
             }
           }
         }
-        const culling = mesh.data.culling ?? "nothing";
+        const culling = data.culling ?? "nothing";
         if (culling !== currentCulling) {
           currentCulling = culling;
           const props = Cullings[culling];
@@ -3655,11 +3657,11 @@ void main() {
           }
         }
 
-        if (mesh.buffers.texCoords && mesh.data.texture !== boundTexture) {
+        if (buffers.texCoords && data.texture !== boundTexture) {
           //gl.activeTexture(gl.TEXTURE0);
-          if (mesh.data.texture) {
-            boundTexture = mesh.data.texture;
-            gl.bindTexture(mesh.data.texture.target, mesh.data.texture.texture);
+          if (data.texture) {
+            boundTexture = data.texture;
+            gl.bindTexture(data.texture.target, data.texture.texture);
           } else {
             boundTexture = undefined;
             gl.bindTexture(gl.TEXTURE_2D, fallbackTexture);
@@ -3667,26 +3669,26 @@ void main() {
           //gl.uniform1i(program.uloc.u_texture, 0);
         }
 
-        if (mesh.data.alphaTest > 0 && program.uval.u_alpha_threshold !== mesh.data.alphaTest) {
-          program.uval.u_alpha_threshold = mesh.data.alphaTest;
-          gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
+        if (data.alphaTest > 0 && program.uval.u_alpha_threshold !== data.alphaTest) {
+          program.uval.u_alpha_threshold = data.alphaTest;
+          gl.uniform1f(program.uloc.u_alpha_threshold, data.alphaTest);
         }
         if (
-          mesh.data.primitives === gl.LINES ||
-          mesh.data.primitives === gl.LINE_STRIP ||
-          mesh.data.primitives === gl.LINE_LOOP
+          data.primitives === gl.LINES ||
+          data.primitives === gl.LINE_STRIP ||
+          data.primitives === gl.LINE_LOOP
         ) {
-          gl.lineWidth(mesh.data.primitivesSize);
+          gl.lineWidth(data.primitivesSize);
         }
-        if (mesh.data.primitives === gl.POINTS) {
-          gl.uniform1f(program.uloc.u_point_size, mesh.data.primitivesSize);
+        if (data.primitives === gl.POINTS) {
+          gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
         }
 
-        if (mesh.data.bonesDiff) {
-          gl.uniformMatrix4fv(program.uloc.u_bones, false, mesh.data.bonesDiff);
+        if (data.bonesDiff) {
+          gl.uniformMatrix4fv(program.uloc.u_bones, false, data.bonesDiff);
         }
-        if (mesh.data.uvOffset) {
-          gl.uniform2fv(program.uloc.u_uvOffset, mesh.data.uvOffset);
+        if (data.uvOffset) {
+          gl.uniform2fv(program.uloc.u_uvOffset, data.uvOffset);
         }
 
         //gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer); // must always be bound
