@@ -1058,8 +1058,8 @@
 
     "primitive type": (mesh) => mesh.data.primitivesName ?? "triangles",
     "primitive size": (mesh) => mesh.data.primitivesSize ?? 1,
-    "blending type": (mesh) => mesh.data.blending ?? "default",
-    "culling type": (mesh) => mesh.data.culling ?? "nothing",
+    "blending type": (mesh) => (mesh.data.blending ?? Blendings.default).name,
+    "culling type": (mesh) => (mesh.data.culling ?? Cullings.nothing).name,
     "alpha threshold": (mesh) => mesh.data.alphaTest ?? 0,
     "makes opaque": (mesh) => !!mesh.data.makeOpaque,
     "has billboarding": (mesh) => !!mesh.data.billboarding,
@@ -2198,25 +2198,30 @@ void main() {
   let globalMin = 0;
   let globalMax = 0;
   initGlContext();
-  // prettier-ignore
-  const Blendings = {
-    "overwrite color (fastest for opaque)": [false],
-    "default": [true, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-    "default behind": [true, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.FUNC_ADD],
-    "additive": [true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "subtractive": [true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_REVERSE_SUBTRACT],
-    "multiply": [true, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-    "invert": [true, gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "invisible": [true, gl.ZERO, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "mask": [true, gl.ZERO, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA, gl.FUNC_ADD],
-    "erase": [true, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-  };
-  // prettier-ignore
-  const Cullings = {
-    "nothing": [false],
-    "back faces": [true, gl.BACK],
-    "front faces": [true, gl.FRONT],
-  };
+
+  const Blendings = {};
+  function blending(name, enabled, srcRGB, dstRGB, srcAlpha, dstAlpha, equation) {
+    Blendings[name] = {name, enabled, srcRGB, dstRGB, srcAlpha, dstAlpha, equation};
+  }
+  blending("overwrite color (fastest for opaque)", false, 0, 0, 0, 0, 0);
+  blending("default", true, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
+  blending("default behind", true, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.FUNC_ADD);
+  blending("additive", true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending("subtractive", true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_REVERSE_SUBTRACT);
+  blending("multiply", true, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
+  blending("invert", true, gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending("invisible", true, gl.ZERO, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending("mask", true, gl.ZERO, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA, gl.FUNC_ADD);
+  blending("erase", true, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
+
+  const Cullings = {};
+  function culling(name, enabled, face) {
+    Cullings[name] = {name, enabled, face};
+  }
+  culling("nothing", false, 0);
+  culling("back faces", true, gl.BACK);
+  culling("front faces", true, gl.FRONT);
+
   // prettier-ignore
   const DepthTests = {
     "nothing": gl.NEVER,
@@ -2281,9 +2286,7 @@ void main() {
   let imageSource;
   let imageSourceSync;
   let currentBlending;
-  let currentBlendingProps;
   let currentCulling;
-  let currentCullingProps;
   let lastTextMeasurement;
   let canvasNativeSize;
   let canvasResolution;
@@ -2348,14 +2351,16 @@ void main() {
     globalFlagsString = "";
     imageSource = null;
     imageSourceSync = null;
-    currentBlending = "unset";
-    currentBlendingProps = [null, null, null, null, null, null];
-    currentCulling = 0;
-    currentCullingProps = [null, null];
+    currentBlending = Blendings.default;
+    currentCulling = Cullings.nothing;
     usedProgram = null;
     boundTexture = null;
     boundVao = null;
     lastTextMeasurement = null;
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(currentBlending.srcRGB, currentBlending.dstRGB, currentBlending.srcAlpha, currentBlending.dstAlpha);
+    gl.blendEquation(currentBlending.equation);
+    gl.disable(gl.CULL_FACE);
     canvasDirty = true;
     renderer.dirty = true;
     runtime.requestRedraw();
@@ -3353,7 +3358,7 @@ void main() {
         const blending = Cast.toString(BLENDING);
         if (!mesh) return;
         if (!hasOwn(Blendings, blending)) return;
-        mesh.myData.blending = blending;
+        mesh.myData.blending = Blendings[blending];
         mesh.update(Update_nothing);
       },
     },
@@ -3376,7 +3381,7 @@ void main() {
         const culling = Cast.toString(CULLING);
         if (!mesh) return;
         if (!hasOwn(Cullings, culling)) return;
-        mesh.myData.culling = culling;
+        mesh.myData.culling = Cullings[culling];
         mesh.update(Update_nothing);
       },
     },
@@ -3623,38 +3628,26 @@ void main() {
           usedProgram = program.program;
         }
 
-        const blending = data.blending ?? "default";
+        const blending = data.blending ?? Blendings.default;
         if (blending !== currentBlending) {
+          if (blending.enabled) {
+            if (!currentBlending.enabled) gl.enable(gl.BLEND);
+            gl.blendFuncSeparate(blending.srcRGB, blending.dstRGB, blending.srcAlpha, blending.dstAlpha);
+            if (blending.equation !== currentBlending.equation) gl.blendEquation(blending.equation);
+          } else if (currentBlending.enabled) {
+            gl.disable(gl.BLEND);
+          }
           currentBlending = blending;
-          const props = Blendings[blending];
-          if (props[0] !== currentBlendingProps[0]) {
-            if (props[0]) gl.enable(gl.BLEND);
-            else gl.disable(gl.BLEND);
-            currentBlendingProps[0] = props[0];
-          }
-          if (props[0]) {
-            gl.blendFuncSeparate(props[1], props[2], props[3], props[4]);
-            if (props[5] !== currentBlendingProps[5]) {
-              gl.blendEquation(props[5]);
-              currentBlendingProps[5] = props[5];
-            }
-          }
         }
-        const culling = data.culling ?? "nothing";
+        const culling = data.culling ?? Cullings.nothing;
         if (culling !== currentCulling) {
+          if (culling.enabled) {
+            if (!currentCulling.enabled) gl.enable(gl.CULL_FACE);
+            gl.cullFace(culling.face);
+          } else if(currentCulling.enabled) {
+            gl.disable(gl.CULL_FACE);
+          }
           currentCulling = culling;
-          const props = Cullings[culling];
-          if (props[0] !== currentCullingProps[0]) {
-            if (props[0]) gl.enable(gl.CULL_FACE);
-            else gl.disable(gl.CULL_FACE);
-            currentCullingProps[0] = props[0];
-          }
-          if (props[0]) {
-            if (props[1] !== currentCullingProps[1]) {
-              gl.cullFace(props[1]);
-              currentCullingProps[1] = props[1];
-            }
-          }
         }
 
         if (buffers.texCoords && data.texture !== boundTexture) {
