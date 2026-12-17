@@ -2169,6 +2169,12 @@ void main() {
     globalFlagsArray = flags;
     globalFlagsString = flags.join("|");
   }
+  async function releaseImageSource() {
+    const imgSrc = imageSourceSync ?? await imageSource;
+    if (imgSrc instanceof ImageBitmap) {
+      imgSrc.close();
+    }
+  }
 
   if (!Scratch.extensions.unsandboxed)
     throw new Error("Simple 3D extension must be run unsandboxed");
@@ -2350,6 +2356,7 @@ void main() {
     updateFogUBO();
     globalFlagsArray = [];
     globalFlagsString = "";
+    releaseImageSource();
     imageSource = null;
     imageSourceSync = null;
     currentBlending = Blendings.default;
@@ -3733,6 +3740,7 @@ void main() {
         },
       },
       def: function ({ TEXURL }, { target }) {
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           Scratch.canFetch(TEXURL)
@@ -3779,6 +3787,7 @@ void main() {
         },
       },
       def: function ({ NAME }, { target }) {
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           if (!requireNonPackagedRuntime("texture from costume")) {
@@ -3791,20 +3800,40 @@ void main() {
             return;
           }
           const costume = target.sprite.costumes[costumeIndex];
-          // eslint-disable-next-line extension/check-can-fetch
-          const img = new Image();
-          img.src = costume.asset.encodeDataURI();
-          img.onload = function () {
-            // This takes time, so no imageSourceSync
-            resolve({
-              width: img.width,
-              height: img.height,
-              data: img,
+          // was roughly 4x faster in benchmarks
+          if (costume.asset.assetType.contentType === "image/png" && window.createImageBitmap) { 
+            const blob = new Blob([costume.asset.data], { type: costume.asset.assetType.contentType });
+            createImageBitmap(blob, {
+              imageOrientation: "none",
+              premultiplyAlpha: "premultiply",
+            }).then((imageBitmap) => {
+              resolve({
+                width: imageBitmap.width,
+                height: imageBitmap.height,
+                data: imageBitmap,
+              });
+            }).catch(() => {
+              resolve(null);
             });
-          };
-          img.onerror = function () {
-            resolve(null);
-          };
+          } else {
+            const blob = new Blob([costume.asset.data], { type: costume.asset.assetType.contentType });
+            const url = URL.createObjectURL(blob);
+            // eslint-disable-next-line extension/check-can-fetch
+            const img = new Image();
+            img.src = url;
+            img.onload = function () {
+              URL.revokeObjectURL(url);
+              resolve({
+                width: img.width,
+                height: img.height,
+                data: img,
+              });
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              resolve(null);
+            };
+          }
         });
         return "[texture data]";
       },
@@ -3831,6 +3860,7 @@ void main() {
         TEXT = Cast.toString(TEXT);
         FONT = Cast.toString(FONT);
         COLOR = Cast.toRgbColorObject(COLOR);
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const canv = document.createElement("canvas");
@@ -3886,6 +3916,7 @@ void main() {
         BORDERSIZE = Cast.toNumber(BORDERSIZE);
         BORDERCOLOR = Cast.toRgbColorObject(BORDERCOLOR);
         const BORDERSIZECEIL = Math.ceil(BORDERSIZE);
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const canv = document.createElement("canvas");
@@ -3949,6 +3980,7 @@ void main() {
       },
       def: function ({ NAME, POS, WIDTH, HEIGHT }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const width = Cast.toNumber(WIDTH);
@@ -4013,6 +4045,7 @@ void main() {
       },
       def: function ({ WIDTH, HEIGHT }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const width = Cast.toNumber(WIDTH);
@@ -4049,6 +4082,7 @@ void main() {
       },
       def: function ({ NAME }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           if (!runtime.ext_lmsVideo) {
