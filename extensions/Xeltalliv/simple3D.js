@@ -3680,7 +3680,7 @@ void main() {
           data.primitives === gl.LINES ||
           data.primitives === gl.LINE_STRIP ||
           data.primitives === gl.LINE_LOOP
-        ) && lineWidth !== currentLineWidth) {
+        ) && currentLineWidth !== data.primitivesSize) {
           gl.lineWidth(data.primitivesSize);
           currentLineWidth = data.primitivesSize;
         }
