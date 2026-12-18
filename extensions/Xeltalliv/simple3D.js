@@ -1426,6 +1426,11 @@
         skin.updateContent(canvas);
         canvasDirty = false;
       }
+      if (tmpArrayBufferMaxLength * 2 < tmpArrayBuffer.byteLength) {
+        tmpArrayBuffer = new ArrayBuffer(tmpArrayBufferMaxLength);
+        //console.log("shrunk to ", tmpArrayBufferMaxLength);
+      }
+      tmpArrayBufferMaxLength = 0;
     };
     publicApi.redraw();
   }
@@ -1885,7 +1890,17 @@ void main() {
     const targetLength = lists[0].value.length;
     const listCount = lists.length;
     if (lists.find((list) => list.value.length !== targetLength)) return null;
-    const value = new typedArray(targetLength * listCount);
+    const length = targetLength * listCount;
+    const byteLength = length * typedArray.BYTES_PER_ELEMENT;
+    let value;
+    if (tmpArrayBuffer.byteLength >= byteLength) {
+      value = new typedArray(tmpArrayBuffer, 0, length);
+    } else {
+      value = new typedArray(length);
+      tmpArrayBuffer = value.buffer;
+      //console.log("expanded to ", byteLength);
+    }
+    if (byteLength > tmpArrayBufferMaxLength) tmpArrayBufferMaxLength = byteLength;
     if (scale !== 1) {
       if (listCount == 1) {
         const list0 = lists[0].value;
@@ -2187,6 +2202,8 @@ void main() {
   const runtime = vm.runtime;
 
   const extensionId = "xeltallivSimple3D";
+  let tmpArrayBuffer = new ArrayBuffer(0);
+  let tmpArrayBufferMaxLength = 0;
   let lastContextOptions = {};
   let canvasDirty = true;
   let canvas;
