@@ -1629,7 +1629,14 @@
     if (output.rgba) output.rgba = new Uint8Array(output.rgba);
     if (output.normal) output.normal = new Float32Array(output.normal);
     if (output.uv) output.uv = new Float32Array(output.uv);
-    postMessage(output);
+
+    const transfer = [];
+    if (output.indices) transfer.push(output.indices.buffer);
+    if (output.xyz) transfer.push(output.xyz.buffer);
+    if (output.rgba) transfer.push(output.rgba.buffer);
+    if (output.normal) transfer.push(output.normal.buffer);
+    if (output.uv) transfer.push(output.uv.buffer);
+    postMessage(output, transfer);
   }
   `;
   class ModelDecoder {
