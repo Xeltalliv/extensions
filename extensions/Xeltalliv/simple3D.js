@@ -1380,7 +1380,7 @@
             outIndices.push(outVertCount - 1);
             outXYZ.push(inXYZ[v3+0], inXYZ[v3+1], inXYZ[v3+2]);
             if (outRGBAEnabled) if (inRGBEnabled && inRGB[v3+0] === inRGB[v3+0]) {
-              outRGBA.push(inRGB[v3+0], inRGB[v3+1], inRGB[v3+2], 1);
+              outRGBA.push(inRGB[v3+0], inRGB[v3+1], inRGB[v3+2], materialUsed.a);
             } else {
               outRGBA.push(materialUsed.r, materialUsed.g, materialUsed.b, materialUsed.a);
             }
