@@ -2353,7 +2353,7 @@ void main() {
    * - loops were unrolled
    * - Cast.toNumber was replaced with unary plus
    */
-  function compact(target, names, typedArray, scale = 1) {
+  function compact(target, names, typedArray, scale = 1, makeNew = false) {
     const lists = names.map((name) =>
       target.lookupVariableByNameAndType(name, "list")
     );
@@ -2364,12 +2364,16 @@ void main() {
     const length = targetLength * listCount;
     const byteLength = length * typedArray.BYTES_PER_ELEMENT;
     let value;
-    if (tmpArrayBuffer.byteLength >= byteLength) {
-      value = new typedArray(tmpArrayBuffer, 0, length);
-    } else {
+    if (makeNew) {
       value = new typedArray(length);
-      tmpArrayBuffer = value.buffer;
-      //console.log("expanded to ", byteLength);
+    } else {
+      if (tmpArrayBuffer.byteLength >= byteLength) {
+        value = new typedArray(tmpArrayBuffer, 0, length);
+      } else {
+        value = new typedArray(length);
+        tmpArrayBuffer = value.buffer;
+        //console.log("expanded to ", byteLength);
+      }
     }
     if (byteLength > tmpArrayBufferMaxLength) tmpArrayBufferMaxLength = byteLength;
     if (scale !== 1) {
@@ -3503,7 +3507,7 @@ void main() {
           valueW;
         if (!mesh || !valueI || valueI.length % COUNT > 0) return;
         if (COUNT > 1) {
-          valueW = compact(target, [WEIGHTS], Uint16Array, 65535);
+          valueW = compact(target, [WEIGHTS], Uint16Array, 65535, true);
           if (
             !valueW ||
             valueW.length % COUNT > 0 ||
