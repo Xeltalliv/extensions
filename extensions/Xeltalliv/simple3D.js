@@ -1623,22 +1623,23 @@
           rgba[i] *= 255;
         }
       }
+
+      if (output.indices) output.indices = new Uint32Array(output.indices);
+      if (output.xyz) output.xyz = new Float32Array(output.xyz);
+      if (output.rgba) output.rgba = new Uint8Array(output.rgba);
+      if (output.normal) output.normal = new Float32Array(output.normal);
+      if (output.uv) output.uv = new Float32Array(output.uv);
+  
+      const transfer = [];
+      if (output.indices) transfer.push(output.indices.buffer);
+      if (output.xyz) transfer.push(output.xyz.buffer);
+      if (output.rgba) transfer.push(output.rgba.buffer);
+      if (output.normal) transfer.push(output.normal.buffer);
+      if (output.uv) transfer.push(output.uv.buffer);
     } catch(e) {
       output = null;
       console.error(e);
     }
-    if (output.indices) output.indices = new Uint32Array(output.indices);
-    if (output.xyz) output.xyz = new Float32Array(output.xyz);
-    if (output.rgba) output.rgba = new Uint8Array(output.rgba);
-    if (output.normal) output.normal = new Float32Array(output.normal);
-    if (output.uv) output.uv = new Float32Array(output.uv);
-
-    const transfer = [];
-    if (output.indices) transfer.push(output.indices.buffer);
-    if (output.xyz) transfer.push(output.xyz.buffer);
-    if (output.rgba) transfer.push(output.rgba.buffer);
-    if (output.normal) transfer.push(output.normal.buffer);
-    if (output.uv) transfer.push(output.uv.buffer);
     postMessage({ id, output: output }, transfer);
   }
   `;
