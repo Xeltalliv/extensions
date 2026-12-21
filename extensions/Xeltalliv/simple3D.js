@@ -2674,8 +2674,6 @@ void main() {
     if (imgSrc && imgSrc.data instanceof ImageBitmap) {
       imgSrc.data.close();
     }
-    imageSource = null;
-    imageSourceSync = null;
   }
 
   if (!Scratch.extensions.unsandboxed)
