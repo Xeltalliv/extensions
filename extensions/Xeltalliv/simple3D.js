@@ -2668,9 +2668,11 @@ void main() {
   }
   async function releaseImageSource() {
     const imgSrc = imageSourceSync ?? await imageSource;
-    if (imgSrc instanceof ImageBitmap) {
-      imgSrc.close();
+    if (imgSrc && imgSrc.data instanceof ImageBitmap) {
+      imgSrc.data.close();
     }
+    imageSource = null;
+    imageSourceSync = null;
   }
 
   if (!Scratch.extensions.unsandboxed)
