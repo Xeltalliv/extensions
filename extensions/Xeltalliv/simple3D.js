@@ -1466,7 +1466,10 @@
               const g = readFloat();
               skipMandatoryWhitespace();
               const b = readFloat();
-              if (error) break decode;
+              if (error) {
+                if (inRGBEnabled) inRGB.push(NaN, NaN, NaN);
+                break decode;
+              }
               if (!inRGBEnabled) {
                 enableInRGB();
                 inRGB.length -= 3;
