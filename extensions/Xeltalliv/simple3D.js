@@ -1591,6 +1591,7 @@
   onmessage = (evt) => {
     const {id, type, string, importMatrix} = evt.data;
     let output = null;
+    const transfer = [];
     try {
       let model = null;
       if (type == "obj mtl") model = new ObjModelImporter(string);
@@ -1630,7 +1631,6 @@
       if (output.normal) output.normal = new Float32Array(output.normal);
       if (output.uv) output.uv = new Float32Array(output.uv);
   
-      const transfer = [];
       if (output.indices) transfer.push(output.indices.buffer);
       if (output.xyz) transfer.push(output.xyz.buffer);
       if (output.rgba) transfer.push(output.rgba.buffer);
