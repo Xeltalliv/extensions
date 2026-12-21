@@ -2937,7 +2937,7 @@ void main() {
       },
       def: function ({ LAYERS }) {
         if (!hasOwn(ClearLayers, LAYERS)) return;
-        if (depthWrite || ClearLayers[LAYERS] & gl.DEPTH_BUFFER_BIT === 0) {
+        if (depthWrite || (ClearLayers[LAYERS] & gl.DEPTH_BUFFER_BIT) === 0) {
           gl.clear(ClearLayers[LAYERS]);
         } else {
           gl.depthMask(true);
