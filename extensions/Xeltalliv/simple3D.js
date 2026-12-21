@@ -2512,7 +2512,7 @@ void main() {
   ) {
     if (!mesh || !value) return;
     if (value.length % size !== 0) return;
-    if (!boundVao) {
+    if (boundVao) {
       gl.bindVertexArray(null)
       boundVao = null;
     }
