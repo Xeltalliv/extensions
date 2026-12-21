@@ -1549,7 +1549,7 @@
             const c45 = str.charCodeAt(opStart+4) | (str.charCodeAt(opStart+5) << 16);
             if (c01 === 6619246 && c23 === 7143543 && c45 === 7078004) { // newmtl
               if (!hasMore()) {
-                materialLast = materialNoopWrite;
+                materialLast = materialWriteNoop;
                 break decode;
               }
               const nameStart = i;
