@@ -1411,7 +1411,7 @@
         inRGBEnabled = true;
         inRGB.length = inXYZ.length;
         inRGB.fill(NaN);
-        enableOutRGBA();
+        if (!outRGBAEnabled) enableOutRGBA();
       };
       const enableOutRGBA = () => {
         outRGBAEnabled = true;
