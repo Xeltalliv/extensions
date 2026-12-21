@@ -4172,9 +4172,9 @@ void main() {
           gl.lineWidth(data.primitivesSize);
           currentLineWidth = data.primitivesSize;
         }
-        if (data.primitives === gl.POINTS && program.uval.u_point_size !== data.primitiveSize) {
+        if (data.primitives === gl.POINTS && program.uval.u_point_size !== data.primitivesSize) {
           gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
-          program.uval.u_point_size = data.primitiveSize;
+          program.uval.u_point_size = data.primitivesSize;
         }
 
         if (data.bonesDiff) {
