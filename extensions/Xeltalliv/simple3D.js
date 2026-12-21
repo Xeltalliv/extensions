@@ -1624,7 +1624,7 @@
         }
       }
     } catch(e) {
-      output = { id, output: null };
+      output = null;
       console.error(e);
     }
     if (output.indices) output.indices = new Uint32Array(output.indices);
