@@ -1669,17 +1669,19 @@
       });
     }
     tryAdvanceQueue() {
-      if (this.queue.length == 0) return;
-      const item = this.queue[0];
-      if (this.filesInFlight + 1 > this.fileLimit) return;
-      if (this.bytesInFlight + item.keep.size > this.byteLimit && this.filesInFlight > 0) return;
-      this.queue.shift()
-      this.sent.set(item.keep.id, item.keep);
-      this.recomputeInFlight();
-      this.send(item.send);
-      if (this.timeout === -1) {
-        this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
-        this.timeoutCreated = performance.now();
+      while(true) {
+        if (this.queue.length == 0) return;
+        const item = this.queue[0];
+        if (this.filesInFlight + 1 > this.fileLimit) return;
+        if (this.bytesInFlight + item.keep.size > this.byteLimit && this.filesInFlight > 0) return;
+        this.queue.shift()
+        this.sent.set(item.keep.id, item.keep);
+        this.recomputeInFlight();
+        this.send(item.send);
+        if (this.timeout === -1) {
+          this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+          this.timeoutCreated = performance.now();
+        }
       }
     }
     handle(event) {
