@@ -2503,6 +2503,10 @@ void main() {
   ) {
     if (!mesh || !value) return;
     if (value.length % size !== 0) return;
+    if (!boundVao) {
+      gl.bindVertexArray(null)
+      boundVao = null;
+    }
     if (mesh.uploadOffset < 0) {
       const buffer =
         mesh.myBuffers[name] ?? (mesh.myBuffers[name] = new Buffer(type));
@@ -2853,6 +2857,7 @@ void main() {
     usedProgram = null;
     boundTexture = null;
     boundVao = null;
+    gl.bindVertexArray(null)
     lastTextMeasurement = null;
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(currentBlending.srcRGB, currentBlending.dstRGB, currentBlending.srcAlpha, currentBlending.dstAlpha);
